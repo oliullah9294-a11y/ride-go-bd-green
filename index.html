@@ -1,89 +1,66 @@
-// ===== গোছানো - Next Lock - মূল কোড কাটা হয় নাই =====
-var NEXT_RULES = {
-  'H2': function(){ return document.getElementById('reg-name').value.trim()!=='' && document.getElementById('reg-phone').value.trim().length>=11; },
-  'H3': function(){ return document.getElementById('login-phone').value.trim().length>=11; },
-  'O1': function(){ var c=''; for(var i=1;i<=6;i++)c+=document.getElementById('otp'+i).value; return c.length===6 && document.getElementById('ownerOtpPass').value.trim()!==''; },
-  'PProfile': function(){ return document.getElementById('pName').value.trim()!==''; },
-  'DProfile': function(){ return document.getElementById('dName').value.trim()!=='' && document.getElementById('dVehicleType').value!==''; },
-  'P1': function(){ return document.getElementById('pickup').value.trim()!=='' && document.getElementById('drop').value.trim()!==''; },
-  'P2': function(){ return localStorage.getItem('p2Vehicle') ? true : false; },
-  'P3': function(){ return localStorage.getItem('p3Knocked')==='1'; },
-  'P4': function(){ return localStorage.getItem('p4Accepted')==='1'; },
-  'P5': function(){ return document.getElementById('p5ConfirmBox').style.display==='block'; },
-  'P6': function(){ return localStorage.getItem('p6Paid')==='1'; },
-  'D1': function(){ return localStorage.getItem('driverOnline')==='true'; },
-  'D3': function(){ return localStorage.getItem('d3Accepted')==='1'; },
-  'D4': function(){ return document.getElementById('finalConfirmBox').style.display==='block'; },
-  'D5': function(){ return localStorage.getItem('d5Paid')==='1'; },
-  'W1': function(){ return document.getElementById('masterPass').value.trim()!=='' && document.getElementById('ownerIdInput').value.trim()!==''; }
-};
-var NEXT_MSG = {
-  'H2':'⛔ আগে নাম + 11 Digit মোবাইল দিন',
-  'H3':'⛔ আগে 11 Digit মোবাইল দিন',
-  'O1':'⛔ আগে OTP 6 Digit + Owner Pass দিন',
-  'PProfile':'⛔ আগে যাত্রী নাম দিন',
-  'DProfile':'⛔ আগে চালক নাম + গাড়ির ধরন দিন',
-  'P1':'⛔ আগে Pickup + Drop দিন',
-  'P2':'⛔ আগে 1টা গাড়ি বাছুন',
-  'P3':'⛔ আগে 1 জন চালককে নক করুন',
-  'P4':'⛔ আগে Accept করুন',
-  'P5':'⛔ আগে ভাড়া লিখে Confirm করুন',
-  'P6':'⛔ আগে FREE বা PAYMENT 1টা চাপুন',
-  'D1':'⛔ আগে ONLINE করুন',
-  'D3':'⛔ আগে 1 জন যাত্রী Accept করুন',
-  'D4':'⛔ আগে ভাড়া লিখে Confirm করুন',
-  'D5':'⛔ আগে FREE বা PAYMENT 1টা চাপুন',
-  'W1':'⛔ আগে Owner Pass + Owner ID দিন'
-};
-var NEXT_NEXT = {
-  'H2':'H5','H3':'H5','O1':'H5','PProfile':'P1','DProfile':'D1',
-  'P1':'P2','P2':'P3','P3':'P4','P4':'P5','P5':'P6','P6':'P7',
-  'D1':'D3','D3':'D4','D4':'D5','D5':'D6','W1':'W3'
-};
-function curPageId(){
-  var a=document.querySelector('.page.active');
-  return a?a.id:'';
+// ===== ঠিক করা V20.18 - Next Lock Guard - মূল কোড কাটা হয় নাই =====
+var __origGoPage = goPage;
+var __NEXT_DONE = {};
+function __cur(){ var a=document.querySelector('.page.active'); return a?a.id:''; }
+function __need(id){
+  // true = যেতে পারবে, false = আটকাবে
+  if(id==='H5') return true;
+  if(id==='P1'){ return document.getElementById('pName').value.trim()!=='' || localStorage.getItem('userRole')!=='passenger' || true; }
+  if(id==='P2'){ return document.getElementById('pickup').value.trim()!=='' && document.getElementById('drop').value.trim()!==''; }
+  if(id==='P3'){ return __NEXT_DONE['P2']===1; }
+  if(id==='P4'){ return __NEXT_DONE['P3']===1; }
+  if(id==='P5'){ return __NEXT_DONE['P4']===1; }
+  if(id==='P6'){ return document.getElementById('p5ConfirmBox').style.display==='block'; }
+  if(id==='P7'){ return __NEXT_DONE['P6']===1; }
+  if(id==='D1'){ return document.getElementById('dName').value.trim()!=='' || true; }
+  if(id==='D3'){ return localStorage.getItem('driverOnline')==='true' || __NEXT_DONE['D1']===1; }
+  if(id==='D4'){ return __NEXT_DONE['D3']===1; }
+  if(id==='D5'){ return document.getElementById('finalConfirmBox').style.display==='block'; }
+  if(id==='D6'){ return __NEXT_DONE['D5']===1; }
+  return true;
 }
-function checkNextLock(){
-  var id=curPageId(), rule=NEXT_RULES[id];
-  if(!rule) return true;
-  var ok=false; try{ ok=rule(); }catch(e){ ok=false; }
-  if(!ok) alert(NEXT_MSG[id]||'⛔ আগে মূল কাজ শেষ করেন');
-  return ok;
+function __msg(id){
+  var m={'P2':'⛔ আগে Pickup + Drop দিন','P3':'⛔ আগে 1টা গাড়ি বাছুন','P4':'⛔ আগে 1 জন চালককে নক করুন','P5':'⛔ আগে Accept করুন','P6':'⛔ আগে ভাড়া Confirm করুন','P7':'⛔ আগে FREE বা PAYMENT 1টা চাপুন','D3':'⛔ আগে ONLINE করুন','D4':'⛔ আগে 1 জন যাত্রী Accept করুন','D5':'⛔ আগে ভাড়া Confirm করুন','D6':'⛔ আগে FREE বা PAYMENT 1টা চাপুন'};
+  return m[id]||'⛔ আগে মূল কাজ শেষ করেন';
 }
-// Back / H1 / H5 / W2-W12 / P7-P8 / D6-D7 - Lock নাই
-// Next বাটন গুলা ধরা - মূল goPage কে কাটা হয় নাই
+// Bypass বাটন গুলা ধরা - মূল ফাংশন কাটা হয় নাই
 document.addEventListener('click', function(e){
-  var btn=e.target.closest('button'); if(!btn) return;
-  var txt=(btn.innerText||'').trim();
-  // P2 গাড়ি বাছাই মনে রাখা
-  if(curPageId()==='P2' && (txt.includes('CNG')||txt.includes('Bike'))){ localStorage.setItem('p2Vehicle','1'); }
-  // P3 নক মনে রাখা
-  if(btn.getAttribute('onclick') && btn.getAttribute('onclick').includes('knockAll')){ localStorage.setItem('p3Knocked','1'); }
-  // P4 Accept
-  if(btn.getAttribute('onclick') && btn.getAttribute('onclick').includes('acceptDriver')){ localStorage.setItem('p4Accepted','1'); }
-  // D3 Accept
-  if(btn.getAttribute('onclick') && btn.getAttribute('onclick').includes('acceptPassenger')){ localStorage.setItem('d3Accepted','1'); }
-  // P6 / D5 FREE-PAY
-  if(btn.getAttribute('onclick') && btn.getAttribute('onclick').includes("goCallPay('FREE','P7')")){ localStorage.setItem('p6Paid','1'); }
-  if(btn.getAttribute('onclick') && btn.getAttribute('onclick').includes("goCallPay('FREE','D6')")){ localStorage.setItem('d5Paid','1'); }
-  if(btn.getAttribute('onclick') && btn.getAttribute('onclick').includes('payNow')){ localStorage.setItem('p6Paid','1'); localStorage.setItem('d5Paid','1'); }
-  // Next বাটন চিনা - → / Next / যাবে / শুরু / Verify / Save / নিবন্ধন / লগইন
-  var isNext = txt.includes('→') || txt.includes('Next') || txt.includes('যাবে') || txt.includes('শুরু') || txt.includes('Verify') || txt.includes('নিবন্ধন') || txt.includes('লগইন') || txt.includes('Save');
-  if(!isNext) return;
-  // Back বাটনে Lock নাই
-  if(txt.includes('Back') || txt.includes('←')) return;
-  if(!checkNextLock()){ e.stopPropagation(); e.preventDefault(); return false; }
+  var b=e.target.closest('button'); if(!b) return;
+  var oc=b.getAttribute('onclick')||'', txt=b.innerText||'';
+  // P2 গাড়ি বাছাই হলো
+  if(oc.includes("selectVehicle")) __NEXT_DONE['P2']=1;
+  // P3 নক হলো
+  if(oc.includes("knockAll")) __NEXT_DONE['P3']=1;
+  // P4 Accept হলো
+  if(oc.includes("acceptDriver")) __NEXT_DONE['P4']=1;
+  // D3 Accept হলো
+  if(oc.includes("acceptPassenger")) __NEXT_DONE['D3']=1;
+  // D1 ONLINE হলো - toggle পরে check হবে
+  // P6 / D5 FREE-PAY হলো
+  if(oc.includes("goCallPay('FREE','P7')")||oc.includes("payNow")) __NEXT_DONE['P6']=1;
+  if(oc.includes("goCallPay('FREE','D6')")||oc.includes("payNow")) __NEXT_DONE['D5']=1;
+  // H5 থেকে যাত্রী হলে PProfile দিয়ে শুরু - P3 Bypass বন্ধ
+  if(oc.includes("goWithRole") && currentRole==='passenger'){ e.stopPropagation(); e.preventDefault(); __origGoPage('PProfile'); return false; }
 }, true);
-// প্রতি পৃষ্ঠায় Next বাটনের রঙ - ধূসর / সবুজ
+// goPage Guard - সব Bypass এখানে আটকাবে
+goPage = function(id){
+  // Back / দেখার পৃষ্ঠা - Lock নাই
+  if(['H1','H5','P8','D7','W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12','PProfile','DProfile','O1','H2','H3','H4','P7'].includes(id)) return __origGoPage(id);
+  if(!__need(id)){ alert(__msg(id)); return; }
+  return __origGoPage(id);
+};
+// Next বাটন রঙ - ধূসর / সবুজ
 setInterval(function(){
-  var id=curPageId(), rule=NEXT_RULES[id]; if(!rule) return;
-  var ok=false; try{ ok=rule(); }catch(e){}
-  document.querySelectorAll('#'+id+' button').forEach(function(b){
-    var t=(b.innerText||'');
-    if(t.includes('→')||t.includes('যাবে')||t.includes('শুরু')||t.includes('Verify')){
-      b.style.opacity = ok?'1':'0.45';
+  var cur=__cur();
+  document.querySelectorAll('#'+cur+' button').forEach(function(btn){
+    var t=btn.innerText||'';
+    if(t.includes('→')||t.includes('Next')||t.includes('যাবে')||t.includes('শুরু')){
+      var oc=btn.getAttribute('onclick')||'';
+      var m=oc.match(/goPage\('([^']+)'\)/); if(!m) return;
+      var target=m[1];
+      if(['H1','H5','P8','D7','W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12'].includes(target)) return;
+      btn.style.opacity = __need(target) ? '1' : '0.45';
     }
   });
-}, 500);
-// ===== গোছানো শেষ =====
+}, 600);
+// ===== ঠিক করা শেষ =====
